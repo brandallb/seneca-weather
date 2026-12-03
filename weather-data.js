@@ -35,7 +35,7 @@ export function windInMph(speed) {
 
 export function windText(speed, angle) {
   const mph = windInMph(speed);
-  if (mph === null) return "Unavailable";
+  if (mph === null) return "";
   if (mph < .5) return "Calm";
   return [direction(angle), Math.round(mph) + " mph"].filter(Boolean).join(" ");
 }

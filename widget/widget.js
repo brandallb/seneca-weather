@@ -20,7 +20,6 @@ let lastChecked = 0;
 function render({ station, properties, observedAt, temperature }) {
   const description = properties.textDescription || "Current conditions";
   const humidity = percent(properties.relativeHumidity?.value);
-  const wind = windText(properties.windSpeed, properties.windDirection?.value);
   const afterDark = isAfterDark(new Date(), POINT);
   const photo = photoForObservation(describeObservation(properties));
   widget.classList.toggle("is-night", afterDark);
@@ -35,7 +34,9 @@ function render({ station, properties, observedAt, temperature }) {
   byId("widget-condition").textContent = description;
   byId("widget-symbol").textContent = weatherSymbol(description, !afterDark);
   byId("widget-feels").textContent = apparentTemperature(properties, temperature) + "°F";
-  byId("widget-wind").textContent = wind === "Unavailable" ? "—" : wind;
+  const wind = byId("widget-wind");
+  wind.textContent = windText(properties.windSpeed, properties.windDirection?.value);
+  wind.parentElement.hidden = !wind.textContent;
   byId("widget-humidity").textContent = humidity === null ? "—" : humidity + "%";
   status.textContent = "Observed " + clock.format(observedAt) + " · " + station.label;
   reading.hidden = false;

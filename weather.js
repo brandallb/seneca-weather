@@ -86,7 +86,9 @@ async function updateCurrent() {
     byId("current-description").textContent = description;
     byId("current-icon").textContent = weatherSymbol(description, hour >= 6 && hour < 18);
     byId("feels-like").textContent = apparent + "°F";
-    byId("wind").textContent = windText(properties.windSpeed, properties.windDirection?.value);
+    const wind = byId("wind");
+    wind.textContent = windText(properties.windSpeed, properties.windDirection?.value);
+    wind.parentElement.hidden = !wind.textContent;
     byId("humidity").textContent = humidity === null ? "Unavailable" : humidity + "%";
     byId("conditions").hidden = false;
     byId("metrics").hidden = false;
