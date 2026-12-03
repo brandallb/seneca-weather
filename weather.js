@@ -1,3 +1,5 @@
+import { updateWeatherHero } from "./weather-hero.js";
+
 const NWS = "https://api.weather.gov";
 const POINT = "36.8379,-94.6085";
 const RADAR = "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows";
@@ -156,10 +158,12 @@ async function updateCurrent() {
     byId("conditions").hidden = false;
     byId("metrics").hidden = false;
     setStatus("current-status", "Observed at " + station.label + " · " + fullTime.format(observedAt));
+    updateWeatherHero(properties, POINT);
   } catch {
     byId("conditions").hidden = true;
     byId("metrics").hidden = true;
     setStatus("current-status", "Current observations are temporarily unavailable.");
+    updateWeatherHero(null, POINT);
   }
 }
 

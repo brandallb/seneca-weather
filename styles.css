@@ -101,15 +101,27 @@ main:focus { outline: none; }
 .announcement-widget { display: block; width: 100%; height: 75px; margin-bottom: 1rem; border: 0; background: transparent; }
 
 .current {
+  --hero-gradient: linear-gradient(90deg, #3c101e 4%, #471321 28%, rgba(63, 13, 30, .82) 49%, rgba(67, 14, 28, .18) 100%);
+  --hero-image: url("assets/seneca-valley.webp");
+  --hero-shade: transparent;
   overflow: hidden;
   border-radius: var(--radius);
   color: var(--white);
-  background:
-    linear-gradient(90deg, #3c101e 4%, #471321 28%, rgba(63, 13, 30, .82) 49%, rgba(67, 14, 28, .18) 100%),
-    url("assets/seneca-valley.webp") center 58% / cover,
-    var(--wine);
+  background: var(--wine);
 }
-.current-main { min-height: 16.25rem; padding: clamp(1.25rem, 3.3vw, 2.5rem); display: grid; align-content: end; justify-items: start; gap: .75rem; }
+.current.is-night { --hero-shade: #15152c70; }
+.current-main {
+  min-height: 16.25rem;
+  padding: clamp(1.25rem, 3.3vw, 2.5rem);
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: .75rem;
+  background:
+    var(--hero-gradient),
+    linear-gradient(var(--hero-shade), var(--hero-shade)),
+    var(--hero-image) center 93% / cover;
+}
 .location p { display: flex; align-items: center; gap: .35rem; color: #ffdade; font-size: .91rem; font-weight: 800; }
 .location p .icon { font-size: 1.09rem; }
 h1 { font-size: clamp(2.35rem, 5.6vw, 4.35rem); letter-spacing: -.063em; }
@@ -201,7 +213,7 @@ h1 { font-size: clamp(2.35rem, 5.6vw, 4.35rem); letter-spacing: -.063em; }
 
 @media (max-width: 53rem) {
   .weather-grid { grid-template-columns: minmax(0, 1fr); }
-  .current { background-position: center, 59% center; }
+  .current-main { background-position: center, center, 66% 65%; }
   #weekly { grid-column: auto; }
   .radar-figure { max-width: 38rem; }
 }
@@ -210,7 +222,7 @@ h1 { font-size: clamp(2.35rem, 5.6vw, 4.35rem); letter-spacing: -.063em; }
   .header-inner { flex-wrap: wrap; gap: .5rem; padding-block: .6rem; }
   .header-nav { justify-content: space-between; width: 100%; }
   .header-nav a { display: flex; align-items: center; min-height: 2.5rem; }
-  .current { background-image: linear-gradient(90deg, #3c101ef5, #49101fc9 55%, #4b192d6e), url("assets/seneca-valley.webp"); }
+  .current { --hero-gradient: linear-gradient(90deg, #3c101ef5, #49101fc9 55%, #4b192d6e); }
   .current-main { min-height: 13.25rem; }
   .current-footer { align-items: start; flex-direction: column; }
   .current-description { margin-left: 0; }
