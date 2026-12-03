@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Seneca Weather · Current Conditions</title>
+  <link rel="icon" href="../assets/seneca-logo.png" type="image/png">
+  <link rel="stylesheet" href="widget.css">
+  <script type="module" src="widget.js"></script>
+</head>
+<body>
+  <main class="widget" aria-labelledby="widget-title">
+    <header class="widget-header">
+      <img class="district-logo" src="../assets/seneca-logo.png" width="36" height="36" alt="">
+      <div class="brand">
+        <h1 id="widget-title">Seneca Weather</h1>
+        <p>Seneca, Missouri</p>
+      </div>
+      <button class="refresh" id="widget-refresh" type="button" aria-label="Refresh current conditions" title="Refresh current conditions" hidden>
+        <span aria-hidden="true">↻</span>
+      </button>
+    </header>
+
+    <div class="reading" id="widget-reading" hidden>
+      <p class="temperature"><span id="widget-temp"></span><span class="unit">°F</span></p>
+      <span class="weather-symbol" id="widget-symbol" aria-hidden="true">cloud</span>
+      <p class="condition" id="widget-condition"></p>
+    </div>
+    <p class="unavailable" id="widget-placeholder">Loading current conditions…</p>
+
+    <dl class="metrics" id="widget-metrics" hidden>
+      <div><dt>Feels like</dt><dd id="widget-feels"></dd></div>
+      <div><dt>Wind</dt><dd id="widget-wind"></dd></div>
+      <div><dt>Humidity</dt><dd id="widget-humidity"></dd></div>
+    </dl>
+
+    <p class="status" id="widget-status" role="status"></p>
+    <a class="full-weather" href="https://weather.senecar7.com/" target="_blank" rel="noopener"
+      aria-label="Full weather and radar (opens in a new tab)">Full weather &amp; radar</a>
+    <noscript><p class="noscript">Open the full weather page for current conditions.</p></noscript>
+  </main>
+</body>
+</html>

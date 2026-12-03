@@ -1,12 +1,12 @@
 import { updateWeatherHero } from "./weather-hero.js";
+import {
+  NWS, POINT, ZONE, MINUTE, read, dateValue, degrees, percent, windInMph, windText, weatherSymbol, getObservation,
+  apparentTemperature,
+} from "./weather-data.js";
 
-const NWS = "https://api.weather.gov";
-const POINT = "36.8379,-94.6085";
 const RADAR = "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows";
 const BASEMAP = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export";
 const RADAR_BOUNDS = "-10616770,4352786,-10446770,4480286";
-const ZONE = "America/Chicago";
-const MINUTE = 60_000;
 const byId = (id) => document.getElementById(id);
 const clock = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", minute: "2-digit" });
 const zonedClock = new Intl.DateTimeFormat("en-US", {
@@ -37,55 +37,6 @@ function safeNwsUrl(value, host) {
   const url = new URL(value);
   if (url.protocol !== "https:" || url.hostname !== host) throw new Error("Unexpected weather source");
   return url.href;
-}
-
-async function read(url, type = "json") {
-  const headers = type === "json" ? { Accept: "application/geo+json" } : {};
-  const response = await fetch(url, { headers, credentials: "omit", signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) throw new Error("Weather source returned " + response.status);
-  return type === "json" ? response.json() : response.text();
-}
-
-function dateValue(value) {
-  return typeof value === "string" && value ? Date.parse(value) : NaN;
-}
-
-function degrees(value, unit = "F") {
-  if (!Number.isFinite(value)) return null;
-  return Math.round(unit === "C" || unit === "wmoUnit:degC" ? value * 9 / 5 + 32 : value);
-}
-
-function percent(value) {
-  return Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value) : null;
-}
-
-function direction(angle) {
-  const compass = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-  return Number.isFinite(angle) && angle >= 0 && angle <= 360 ? compass[Math.round(angle / 22.5) % 16] : "";
-}
-
-function windInMph(speed) {
-  if (!Number.isFinite(speed?.value) || speed.value < 0) return null;
-  return speed.value * (speed.unitCode === "wmoUnit:m_s-1" ? 2.23694 : 0.621371);
-}
-
-function windText(speed, angle) {
-  const mph = windInMph(speed);
-  if (mph === null) return "Unavailable";
-  if (mph < .5) return "Calm";
-  return [direction(angle), Math.round(mph) + " mph"].filter(Boolean).join(" ");
-}
-
-function weatherSymbol(text, daytime) {
-  if (/thunder|t-?storm/i.test(text)) return "thunderstorm";
-  if (/snow|sleet|ice|freezing/i.test(text)) return "ac_unit";
-  if (/rain|shower|drizzle/i.test(text)) return "rainy";
-  if (/fog|haze|smoke|mist/i.test(text)) return "foggy";
-  if (/partly|mostly sunny|mostly clear/i.test(text)) return daytime ? "partly_cloudy_day" : "partly_cloudy_night";
-  if (/cloud|overcast/i.test(text)) return "cloud";
-  if (/sunny|clear|fair/i.test(text)) return daytime ? "clear_day" : "clear_night";
-  if (/wind|breez/i.test(text)) return "air";
-  return "cloud";
 }
 
 function setStatus(id, message) {
@@ -122,33 +73,10 @@ async function getPeriods(kind) {
   return periods;
 }
 
-const stations = [
-  { code: "KJLN", label: "Joplin Regional Airport" },
-  { code: "KHFJ", label: "Monett" },
-];
-
-async function getObservation() {
-  for (const station of stations) {
-    try {
-      const { properties } = await read(NWS + "/stations/" + station.code + "/observations/latest");
-      const observedAt = dateValue(properties.timestamp);
-      const age = Date.now() - observedAt;
-      const temperature = degrees(properties.temperature?.value, properties.temperature?.unitCode);
-      if (temperature !== null && age >= -5 * MINUTE && age <= 120 * MINUTE) {
-        return { station, properties, observedAt, temperature };
-      }
-    } catch {
-      // Try the next station when a request or report fails.
-    }
-  }
-  throw new Error("No recent station observations");
-}
-
 async function updateCurrent() {
   try {
     const { station, properties, observedAt, temperature } = await getObservation();
-    const feels = [properties.heatIndex, properties.windChill].find((metric) => Number.isFinite(metric?.value));
-    const apparent = feels ? degrees(feels.value, feels.unitCode) : temperature;
+    const apparent = apparentTemperature(properties, temperature);
     const humidity = percent(properties.relativeHumidity?.value);
     const description = properties.textDescription || "Current conditions";
     const hour = Number(new Intl.DateTimeFormat("en-US", {
