@@ -1,8 +1,8 @@
-import { updateWeatherHero } from "./weather-hero.js";
+import { updateWeatherHero } from "./weather-hero.js?v=2";
 import {
   NWS, POINT, ZONE, MINUTE, read, dateValue, degrees, percent, windInMph, windText, weatherSymbol, getObservation,
   apparentTemperature,
-} from "./weather-data.js";
+} from "./weather-data.js?v=2";
 
 const RADAR = "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows";
 const BASEMAP = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export";

@@ -1,7 +1,7 @@
 import {
   getObservation, apparentTemperature, percent, windText, weatherSymbol, isAfterDark, describeObservation,
   photoForObservation, POINT, ZONE, MINUTE,
-} from "../weather-data.js";
+} from "../weather-data.js?v=2";
 
 const byId = (id) => document.getElementById(id);
 const widget = document.querySelector(".widget");

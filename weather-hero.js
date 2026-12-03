@@ -1,5 +1,5 @@
 import { updateWeatherMotion } from "./weather-motion.js";
-import { describeObservation, photoForObservation, isAfterDark } from "./weather-data.js";
+import { describeObservation, photoForObservation, isAfterDark } from "./weather-data.js?v=2";
 
 const hero = document.querySelector(".current");
 let requestedPhoto;
