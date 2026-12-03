@@ -10,6 +10,7 @@
   <title>Seneca Weather | Seneca R-7 School District</title>
   <link rel="icon" href="assets/seneca-logo.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="weather-motion.css">
   <script type="module" src="weather.js"></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
 
     <section class="current" aria-labelledby="page-title">
       <div class="current-main">
+        <div class="weather-motion" id="weather-motion" aria-hidden="true" hidden></div>
         <div class="location">
           <p><span class="icon" aria-hidden="true">location_on</span> Southwest Missouri</p>
           <h1 id="page-title">Seneca Weather</h1>
@@ -67,7 +69,10 @@
           <div><dt><span class="icon" aria-hidden="true">air</span> Wind</dt><dd id="wind"></dd></div>
           <div><dt><span class="icon" aria-hidden="true">water_drop</span> Humidity</dt><dd id="humidity"></dd></div>
         </dl>
-        <a href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">Official NWS forecast</a>
+        <div class="current-actions">
+          <button type="button" id="weather-motion-toggle" aria-controls="weather-motion" hidden>Pause animation</button>
+          <a href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">Official NWS forecast</a>
+        </div>
       </div>
     </section>
 

@@ -1,3 +1,5 @@
+import { updateWeatherMotion } from "./weather-motion.js";
+
 const hero = document.querySelector(".current");
 const snowPhenomena = new Set(["snow", "snow_grains", "snow_pellets", "ice_pellets"]);
 const rainPhenomena = new Set(["rain", "drizzle"]);
@@ -8,14 +10,20 @@ function isHeavy(phenomena, descriptionReportsHeavy) {
     || (descriptionReportsHeavy && !phenomena.some((item) => item.intensity === "light"));
 }
 
-function photoForObservation(observation) {
+function describeObservation(observation) {
   if (!observation) return null;
 
   const description = (observation.textDescription || "").toLowerCase().replace(
-    /\b(?:light |heavy )?(?:rain(?: showers?)?|snow(?: showers?)?|showers?|drizzle|flurries) in (?:the )?vicinity\b/g,
+    /\b(?:light |heavy )?(?:rain(?: showers?)?|snow(?: showers?)?|showers?|drizzle|flurries|thunderstorms?|fog|hail) in (?:the )?vicinity\b/g,
     "",
   );
   const weather = (observation.presentWeather || []).filter((item) => !item.inVicinity);
+  return { description, weather, cloudLayers: observation.cloudLayers || [] };
+}
+
+function photoForObservation(report) {
+  if (!report) return null;
+  const { description, weather, cloudLayers } = report;
   const snow = weather.filter((item) => snowPhenomena.has(item.weather));
   const rain = weather.filter((item) => rainPhenomena.has(item.weather));
 
@@ -35,7 +43,7 @@ function photoForObservation(observation) {
   if (/\b(?:cloudy|overcast)\b/.test(description)) return "overcast";
   if (/\b(?:clear|fair|sunny)\b/.test(description)) return "sunny";
 
-  const layers = (observation.cloudLayers || []).map(({ amount }) => amount);
+  const layers = cloudLayers.map(({ amount }) => amount);
   if (layers.some((amount) => ["OVC", "BKN", "VV"].includes(amount))) return "overcast";
   if (layers.some((amount) => ["SCT", "FEW"].includes(amount))) return "partly-cloudy";
   if (layers.some((amount) => ["SKC", "CLR"].includes(amount))) return "sunny";
@@ -66,9 +74,12 @@ function isAfterDark(now, point) {
   return cosineOfZenith < cos(90.833 * radians);
 }
 
-export function updateWeatherHero(observation, point) {
-  hero.classList.toggle("is-night", isAfterDark(new Date(), point));
-  const photo = photoForObservation(observation);
+export function updateWeatherHero(observation, point, strongWind = false) {
+  const afterDark = isAfterDark(new Date(), point);
+  hero.classList.toggle("is-night", afterDark);
+  const report = describeObservation(observation);
+  const photo = photoForObservation(report);
+  updateWeatherMotion(report, photo, afterDark, strongWind);
   if (photo === requestedPhoto) return;
   requestedPhoto = photo;
 

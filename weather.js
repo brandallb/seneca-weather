@@ -64,9 +64,14 @@ function direction(angle) {
   return Number.isFinite(angle) && angle >= 0 && angle <= 360 ? compass[Math.round(angle / 22.5) % 16] : "";
 }
 
+function windInMph(speed) {
+  if (!Number.isFinite(speed?.value) || speed.value < 0) return null;
+  return speed.value * (speed.unitCode === "wmoUnit:m_s-1" ? 2.23694 : 0.621371);
+}
+
 function windText(speed, angle) {
-  if (!Number.isFinite(speed?.value) || speed.value < 0) return "Unavailable";
-  const mph = speed.value * (speed.unitCode === "wmoUnit:m_s-1" ? 2.23694 : 0.621371);
+  const mph = windInMph(speed);
+  if (mph === null) return "Unavailable";
   if (mph < .5) return "Calm";
   return [direction(angle), Math.round(mph) + " mph"].filter(Boolean).join(" ");
 }
@@ -158,7 +163,8 @@ async function updateCurrent() {
     byId("conditions").hidden = false;
     byId("metrics").hidden = false;
     setStatus("current-status", "Observed at " + station.label + " · " + fullTime.format(observedAt));
-    updateWeatherHero(properties, POINT);
+    const strongWind = windInMph(properties.windSpeed) >= 18 || windInMph(properties.windGust) >= 25;
+    updateWeatherHero(properties, POINT, strongWind);
   } catch {
     byId("conditions").hidden = true;
     byId("metrics").hidden = true;
