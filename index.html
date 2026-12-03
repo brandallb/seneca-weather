@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Current conditions, forecasts, weather alerts, and local radar for the Seneca R-7 School District community in Seneca, Missouri.">
+  <meta name="theme-color" content="#41121d">
+  <meta property="og:title" content="Seneca R-7 Weather">
+  <meta property="og:description" content="Local conditions, forecasts, alerts, and radar for Seneca, Missouri.">
+  <title>Seneca Weather | Seneca R-7 School District</title>
+  <link rel="icon" href="assets/seneca-logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="weather.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to weather</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="https://www.senecar7.com/">
+        <img src="assets/seneca-logo.png" width="49" height="49" alt="">
+        <span><strong>Seneca R-7</strong><span>School District</span></span>
+      </a>
+      <nav aria-label="Weather sections" class="header-nav">
+        <a href="#hourly">Forecast</a>
+        <a href="#radar">Radar</a>
+        <a class="district-link" href="https://www.senecar7.com/">District website</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <section class="alerts" id="alerts" data-state="loading" aria-labelledby="alerts-title">
+      <div class="alert-heading">
+        <span id="alert-icon" class="icon alert-icon" aria-hidden="true">notifications</span>
+        <div><h2 id="alerts-title" aria-live="polite">Checking weather alerts…</h2>
+          <p>Newton and McDonald counties, Missouri</p></div>
+        <a class="text-link" href="https://www.weather.gov/sgf/">NWS Springfield</a>
+      </div>
+      <div id="alert-list"></div>
+    </section>
+
+    <iframe
+      class="announcement-widget"
+      src="https://seneca-r7-announcements.seneca-schoo-0074.chatgpt.site/embed"
+      title="Seneca R-7 school announcements"
+      width="100%"
+      height="75"
+      loading="eager"
+    ></iframe>
+
+    <section class="current" aria-labelledby="page-title">
+      <div class="current-main">
+        <div class="location">
+          <p><span class="icon" aria-hidden="true">location_on</span> Southwest Missouri</p>
+          <h1 id="page-title">Seneca Weather</h1>
+        </div>
+        <div id="conditions" class="conditions" hidden>
+          <span class="icon current-icon" id="current-icon" aria-hidden="true">cloud</span>
+          <p class="current-temp"><span id="current-temp"></span><span class="temp-unit">°F</span></p>
+          <p id="current-description" class="current-description"></p>
+        </div>
+        <p class="current-status" id="current-status" role="status">Loading current conditions…</p>
+      </div>
+      <div class="current-footer">
+        <dl class="metrics" id="metrics" hidden>
+          <div><dt><span class="icon" aria-hidden="true">thermostat</span> Feels like</dt><dd id="feels-like"></dd></div>
+          <div><dt><span class="icon" aria-hidden="true">air</span> Wind</dt><dd id="wind"></dd></div>
+          <div><dt><span class="icon" aria-hidden="true">water_drop</span> Humidity</dt><dd id="humidity"></dd></div>
+        </dl>
+        <a href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">Official NWS forecast</a>
+      </div>
+    </section>
+
+    <div class="weather-grid">
+      <section class="panel" id="hourly" aria-labelledby="hourly-title">
+        <div class="panel-heading">
+          <div class="panel-title">
+            <span class="icon heading-icon" aria-hidden="true">schedule</span>
+            <div><h2 id="hourly-title">Hourly forecast</h2><p>Next 24 hours · Central Time</p></div>
+          </div>
+          <div class="hour-controls" id="hour-controls" hidden>
+            <button type="button" id="hour-back" aria-label="Show earlier hours" aria-controls="hour-list"><span class="icon" aria-hidden="true">chevron_left</span></button>
+            <button type="button" id="hour-next" aria-label="Show later hours" aria-controls="hour-list"><span class="icon" aria-hidden="true">chevron_right</span></button>
+          </div>
+        </div>
+        <p class="panel-status" id="hour-status" role="status">Loading hourly forecast…</p>
+        <ul class="hour-list" id="hour-list" aria-label="Hourly forecast" hidden></ul>
+        <p class="panel-foot" id="hour-key" hidden><span class="icon" aria-hidden="true">water_drop</span> Chance of precipitation</p>
+      </section>
+
+      <section class="panel" id="radar" aria-labelledby="radar-title">
+        <div class="panel-heading">
+          <div class="panel-title">
+            <span class="icon heading-icon" aria-hidden="true">radar</span>
+            <div><h2 id="radar-title">Local radar</h2><p>Seneca and the surrounding area</p></div>
+          </div>
+          <a class="text-link" href="https://radar.weather.gov/">Full NWS radar</a>
+        </div>
+        <figure class="radar-figure" aria-labelledby="radar-title">
+          <div class="radar-map" id="radar-map" hidden>
+            <img id="radar-base" width="800" height="600" alt="">
+            <img id="radar-frame" width="800" height="600" alt="Latest NOAA precipitation radar around Seneca, Missouri">
+            <span class="map-pin" aria-hidden="true"><span></span>Seneca</span>
+          </div>
+          <figcaption id="radar-caption" aria-live="polite">Loading radar…</figcaption>
+        </figure>
+        <div class="radar-legend panel-foot" id="radar-legend" hidden>
+          <div class="legend-scale"><span>Light</span><span class="legend-colors" aria-hidden="true"></span><span>Heavy</span></div>
+          <span>NOAA / USGS</span>
+        </div>
+      </section>
+
+      <section class="panel" id="weekly" aria-labelledby="weekly-title">
+        <div class="panel-heading">
+          <div class="panel-title">
+            <span class="icon heading-icon" aria-hidden="true">calendar_month</span>
+            <div><h2 id="weekly-title">7-day forecast</h2><p>Daily outlook for Seneca, MO</p></div>
+          </div>
+          <a class="text-link" href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">View at weather.gov</a>
+        </div>
+        <p class="panel-status" id="week-status" role="status">Loading 7-day forecast…</p>
+        <div class="week-table" id="week-table" hidden>
+          <div class="week-labels" aria-hidden="true"><span>Day</span><span>Conditions</span><span>Precip.</span><span>High / Low</span><span></span></div>
+          <div id="week-list"></div>
+        </div>
+      </section>
+    </div>
+
+    <noscript><p class="noscript">Enable JavaScript to view weather here, or check the <a href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">official NWS forecast</a>.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a href="https://www.senecar7.com/">Seneca R-7 School District</a>
+      <p>Weather data from the <a href="https://www.weather.gov/sgf/">National Weather Service</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
