@@ -82,6 +82,7 @@ export function apparentTemperature(properties, temperature) {
 
 const snowPhenomena = new Set(["snow", "snow_grains", "snow_pellets", "ice_pellets"]);
 const rainPhenomena = new Set(["rain", "drizzle"]);
+const localHour = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" });
 
 function isHeavy(phenomena, descriptionReportsHeavy) {
   return phenomena.some((item) => item.intensity === "heavy")
@@ -92,7 +93,7 @@ export function describeObservation(observation) {
   if (!observation) return null;
 
   const description = (observation.textDescription || "").toLowerCase().replace(
-    /\b(?:light |heavy )?(?:rain(?: showers?)?|snow(?: showers?)?|showers?|drizzle|flurries|thunderstorms?|fog|hail) in (?:the )?vicinity\b/g,
+    /\b(?:light |heavy )?(?:rain(?: showers?)?|snow(?: showers?)?|showers?|drizzle|flurries|thunderstorms?|lightning|fog|mist|hail) in (?:the )?vicinity\b/g,
     "",
   );
   const weather = (observation.presentWeather || []).filter((item) => !item.inVicinity);
@@ -124,6 +125,23 @@ export function photoForObservation(report) {
   if (layers.some((amount) => ["SCT", "FEW"].includes(amount))) return "partly-cloudy";
   if (layers.some((amount) => ["SKC", "CLR"].includes(amount))) return "sunny";
   return null;
+}
+
+export function campusPhotoForObservation(report, basePhoto, now, afterDark) {
+  if (!report) return basePhoto;
+  const { description, weather } = report;
+  if (weather.some((item) => item.weather === "hail") || /\bhail\b/.test(description)) return "hail";
+  if (weather.some((item) => item.weather === "thunderstorms")
+    || /\b(?:thunder(?:storms?)?|t-?storms?|lightning)\b/.test(description)) return "thunderstorm";
+
+  const fog = weather.some((item) => item.weather === "fog" || item.weather === "fog_mist")
+    || /\b(?:fog|mist)\b/.test(description);
+  if (!fog || basePhoto?.startsWith("heavy-") || basePhoto === "snow") return basePhoto;
+
+  const denseFog = /\b(?:dense|heavy)\s+fog\b/.test(description)
+    || weather.some((item) => (item.weather === "fog" || item.weather === "fog_mist") && item.intensity === "heavy");
+  const brightMorning = !afterDark && Number(localHour.format(now)) < 12;
+  return brightMorning && !denseFog && basePhoto !== "rain" ? "fog-morning" : "fog";
 }
 
 export function isAfterDark(now, point) {

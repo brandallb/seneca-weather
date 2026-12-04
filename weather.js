@@ -1,8 +1,8 @@
-import { updateWeatherHero } from "./weather-hero.js?v=2";
+import { updateWeatherHero } from "./weather-hero.js?v=3";
 import {
   NWS, POINT, ZONE, MINUTE, read, dateValue, degrees, percent, windInMph, windText, weatherSymbol, getObservation,
   apparentTemperature,
-} from "./weather-data.js?v=2";
+} from "./weather-data.js?v=3";
 
 const RADAR = "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows";
 const BASEMAP = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export";
@@ -174,6 +174,7 @@ const hourDetailsForecast = node("p", "hour-details-forecast");
 const hourClose = node("button", "hour-close", "Close");
 let hourlyCards = new Map();
 let openHour = null;
+let followCurrentHour = true;
 
 hourDetails.id = "hour-details";
 hourDetails.hidden = true;
@@ -237,10 +238,13 @@ function showHourDetails(startTime) {
 
 hours.addEventListener("click", (event) => {
   const button = event.target.closest(".hour-toggle");
-  if (button) showHourDetails(button.dataset.hourStart === openHour ? null : button.dataset.hourStart);
+  if (!button) return;
+  followCurrentHour = false;
+  showHourDetails(button.dataset.hourStart === openHour ? null : button.dataset.hourStart);
 });
 hourClose.addEventListener("click", () => {
   const button = hourlyCards.get(openHour)?.button;
+  followCurrentHour = false;
   showHourDetails(null);
   button?.focus();
 });
@@ -311,7 +315,9 @@ async function updateHourly() {
     hours.hidden = false;
     hours.scrollLeft = offset;
     byId("hour-controls").hidden = false;
-    showHourDetails(openHour);
+    const first = periods[0];
+    const current = dateValue(first.startTime) <= now ? first.startTime : null;
+    showHourDetails(followCurrentHour ? current : openHour);
     if (focusedHour) (hourlyCards.get(focusedHour)?.button || items[0]?.firstElementChild)?.focus();
     setStatus("hour-status", "");
     updateHourControls();

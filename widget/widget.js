@@ -1,7 +1,7 @@
 import {
   getObservation, apparentTemperature, percent, windText, weatherSymbol, isAfterDark, describeObservation,
-  photoForObservation, POINT, ZONE, MINUTE,
-} from "../weather-data.js?v=2";
+  photoForObservation, campusPhotoForObservation, POINT, ZONE, MINUTE,
+} from "../weather-data.js?v=3";
 
 const byId = (id) => document.getElementById(id);
 const widget = document.querySelector(".widget");
@@ -20,8 +20,10 @@ let lastChecked = 0;
 function render({ station, properties, observedAt, temperature }) {
   const description = properties.textDescription || "Current conditions";
   const humidity = percent(properties.relativeHumidity?.value);
-  const afterDark = isAfterDark(new Date(), POINT);
-  const photo = photoForObservation(describeObservation(properties));
+  const now = new Date();
+  const afterDark = isAfterDark(now, POINT);
+  const report = describeObservation(properties);
+  const photo = campusPhotoForObservation(report, photoForObservation(report), now, afterDark);
   widget.classList.toggle("is-night", afterDark);
   if (photo) {
     const source = new URL("../assets/weather/" + photo + ".webp", import.meta.url);

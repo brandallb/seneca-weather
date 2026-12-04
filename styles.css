@@ -103,6 +103,7 @@ main:focus { outline: none; }
 .current {
   --hero-gradient: linear-gradient(90deg, #3c101e 4%, #471321 28%, rgba(63, 13, 30, .82) 49%, rgba(67, 14, 28, .18) 100%);
   --hero-image: url("assets/seneca-valley.webp");
+  --hero-position: center 93%;
   --hero-shade: transparent;
   overflow: hidden;
   border-radius: var(--radius);
@@ -110,6 +111,9 @@ main:focus { outline: none; }
   background: var(--wine);
 }
 .current.is-night { --hero-shade: #15152c70; }
+.current[data-hero-photo="thunderstorm"] { --hero-position: center 44%; }
+.current[data-hero-photo="hail"] { --hero-position: center 50%; }
+.current[data-hero-photo="fog-morning"] { --hero-position: center 64%; }
 .current-main {
   min-height: 16.25rem;
   padding: clamp(1.25rem, 3.3vw, 2.5rem);
@@ -120,7 +124,7 @@ main:focus { outline: none; }
   background:
     var(--hero-gradient),
     linear-gradient(var(--hero-shade), var(--hero-shade)),
-    var(--hero-image) center 93% / cover;
+    var(--hero-image) var(--hero-position) / cover;
 }
 .location p { display: flex; align-items: center; gap: .35rem; color: #ffdade; font-size: .91rem; font-weight: 800; }
 .location p .icon { font-size: 1.09rem; }

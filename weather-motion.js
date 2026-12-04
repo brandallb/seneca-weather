@@ -38,7 +38,7 @@ function motionForReport(report, photo, afterDark, strongWind) {
   const phenomena = weather.map((item) => item.weather);
   const has = (...types) => types.some((type) => phenomena.includes(type));
   const storm = has("thunderstorms", "funnel_cloud", "squalls")
-    || /\b(?:thunder(?:storms?)?|t-?storms?|funnel clouds?|tornado(?:es)?|squalls?)\b/.test(description);
+    || /\b(?:thunder(?:storms?)?|t-?storms?|lightning|funnel clouds?|tornado(?:es)?|squalls?)\b/.test(description);
   const windy = strongWind || has("squalls", "dust_whirls")
     || /\b(?:windy|wind|gusty|breezy|blowing|squalls?)\b/.test(description)
     || weather.some(({ modifier }) => modifier === "blowing");
