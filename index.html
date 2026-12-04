@@ -9,9 +9,9 @@
   <meta property="og:description" content="Local conditions, forecasts, alerts, and radar for Seneca, Missouri.">
   <title>Seneca Weather | Seneca R-7 School District</title>
   <link rel="icon" href="assets/seneca-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
   <link rel="stylesheet" href="weather-motion.css?v=2">
-  <script type="module" src="weather.js?v=2"></script>
+  <script type="module" src="weather.js?v=3"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to weather</a>
@@ -90,7 +90,6 @@
         </div>
         <p class="panel-status" id="hour-status" role="status">Loading hourly forecast…</p>
         <ul class="hour-list" id="hour-list" aria-label="Hourly forecast" hidden></ul>
-        <p class="panel-foot" id="hour-key" hidden><span class="icon" aria-hidden="true">water_drop</span> Chance of precipitation</p>
       </section>
 
       <section class="panel" id="radar" aria-labelledby="radar-title">

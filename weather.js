@@ -16,6 +16,7 @@ const fullTime = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
 const dayLabel = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, weekday: "short" });
+const hourDate = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, weekday: "long", month: "short", day: "numeric" });
 const calendarDay = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit",
 });
@@ -164,6 +165,85 @@ function precipitation(value) {
 const hours = byId("hour-list");
 const hourBack = byId("hour-back");
 const hourNext = byId("hour-next");
+const hourDetails = node("section", "hour-details");
+const hourDetailsTitle = node("h3");
+const hourDetailsTime = node("p", "hour-details-time");
+const hourDetailsSummary = node("p", "hour-details-summary");
+const hourDetailsMetrics = node("dl", "hour-details-metrics");
+const hourDetailsForecast = node("p", "hour-details-forecast");
+const hourClose = node("button", "hour-close", "Close");
+let hourlyCards = new Map();
+let openHour = null;
+
+hourDetails.id = "hour-details";
+hourDetails.hidden = true;
+hourDetailsTitle.id = "hour-details-title";
+hourDetails.setAttribute("aria-labelledby", hourDetailsTitle.id);
+hourClose.type = "button";
+hourClose.setAttribute("aria-label", "Close hourly forecast details");
+const hourDetailsHeading = node("div", "hour-details-heading");
+const hourDetailsDate = node("div");
+hourDetailsDate.append(hourDetailsTitle, hourDetailsTime);
+hourDetailsHeading.append(hourDetailsDate, hourClose);
+hourDetails.append(hourDetailsHeading, hourDetailsSummary, hourDetailsMetrics, hourDetailsForecast);
+hours.after(hourDetails);
+
+function hourRange(period) {
+  const start = dateValue(period.startTime);
+  const end = dateValue(period.endTime);
+  const zoneAt = (time) => zonedClock.formatToParts(time).find((part) => part.type === "timeZoneName")?.value;
+  const startText = zoneAt(start) === zoneAt(end) ? clock.format(start) : zonedClock.format(start);
+  return startText + " – " + zonedClock.format(end);
+}
+
+function showHourDetails(startTime) {
+  hourlyCards.get(openHour)?.button.setAttribute("aria-expanded", "false");
+  const card = hourlyCards.get(startTime);
+  openHour = card ? startTime : null;
+  hourDetails.hidden = !card;
+  if (!card) return;
+
+  const { period, button } = card;
+  button.setAttribute("aria-expanded", "true");
+  hourDetailsTitle.textContent = hourDate.format(dateValue(period.startTime));
+  hourDetailsTime.textContent = hourRange(period);
+  const temperature = degrees(period.temperature, period.temperatureUnit);
+  hourDetailsSummary.textContent = [
+    temperature === null ? "" : temperature + "°F",
+    period.shortForecast,
+  ].filter(Boolean).join(" · ") || "Hourly conditions unavailable";
+
+  const chance = percent(period.probabilityOfPrecipitation?.value);
+  const humidity = percent(period.relativeHumidity?.value);
+  const dewpoint = degrees(period.dewpoint?.value, period.dewpoint?.unitCode);
+  const speed = typeof period.windSpeed === "string" ? period.windSpeed.trim() : "";
+  const wind = /^0 mph$/i.test(speed) ? "Calm" : speed && [period.windDirection, speed].filter(Boolean).join(" ");
+  const metrics = [
+    ["Precipitation chance", chance === null ? "" : chance + "%"],
+    ["Wind", wind],
+    ["Humidity", humidity === null ? "" : humidity + "%"],
+    ["Dew point", dewpoint === null ? "" : dewpoint + "°F"],
+  ].filter(([, value]) => value).map(([label, value]) => {
+    const metric = node("div");
+    metric.append(node("dt", "", label), node("dd", "", value));
+    return metric;
+  });
+  hourDetailsMetrics.replaceChildren(...metrics);
+  hourDetailsMetrics.hidden = metrics.length === 0;
+  const forecast = period.detailedForecast?.trim();
+  hourDetailsForecast.textContent = forecast && forecast !== period.shortForecast ? forecast : "";
+  hourDetailsForecast.hidden = !hourDetailsForecast.textContent;
+}
+
+hours.addEventListener("click", (event) => {
+  const button = event.target.closest(".hour-toggle");
+  if (button) showHourDetails(button.dataset.hourStart === openHour ? null : button.dataset.hourStart);
+});
+hourClose.addEventListener("click", () => {
+  const button = hourlyCards.get(openHour)?.button;
+  showHourDetails(null);
+  button?.focus();
+});
 
 function updateHourControls() {
   hourBack.setAttribute("aria-disabled", String(hours.scrollLeft <= 2));
@@ -191,34 +271,54 @@ async function updateHourly() {
     const now = Date.now();
     const today = calendarDay.format(now);
     const offset = hours.scrollLeft;
+    const focusedHour = hours.contains(document.activeElement) ? document.activeElement.dataset.hourStart : null;
+    hourlyCards = new Map();
     const items = periods.map((period, index) => {
       const start = dateValue(period.startTime);
       const condition = period.shortForecast || "Conditions unavailable";
       const temperature = degrees(period.temperature, period.temperatureUnit);
+      const chance = percent(period.probabilityOfPrecipitation?.value);
       const item = node("li", "hour");
-      const time = node("time", "hour-time", index === 0 && start <= now ? "Now" : clock.format(start));
+      const button = node("button", "hour-toggle");
+      const current = index === 0 && start <= now;
+      const time = node("time", "hour-time", current ? "Now" : clock.format(start));
       time.dateTime = period.startTime;
       if (calendarDay.format(start) !== today) time.append(node("span", "hour-date", dayLabel.format(start)));
-      item.append(
+      button.type = "button";
+      button.dataset.hourStart = period.startTime;
+      button.setAttribute("aria-controls", hourDetails.id);
+      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-label", [
+        current ? "Now" : "",
+        fullTime.format(start),
+        temperature === null ? "" : temperature + " degrees Fahrenheit",
+        condition,
+        chance === null ? "" : chance + "% chance of precipitation",
+      ].filter(Boolean).join(", "));
+      button.append(
         time,
         icon(weatherSymbol(condition, period.isDaytime), "weather-icon"),
         node("span", "hour-temp", temperature === null ? "—" : temperature + "°"),
         node("span", "hour-condition", condition),
-        precipitation(period.probabilityOfPrecipitation?.value),
       );
+      if (chance !== null) button.append(node("span", "precip hour-precip", chance + "% precip."));
+      button.append(icon("expand_more", "hour-expand"));
+      item.append(button);
+      hourlyCards.set(period.startTime, { period, button });
       return item;
     });
     hours.replaceChildren(...items);
     hours.hidden = false;
     hours.scrollLeft = offset;
     byId("hour-controls").hidden = false;
-    byId("hour-key").hidden = false;
+    showHourDetails(openHour);
+    if (focusedHour) (hourlyCards.get(focusedHour)?.button || items[0]?.firstElementChild)?.focus();
     setStatus("hour-status", "");
     updateHourControls();
   } catch {
     hours.hidden = true;
     byId("hour-controls").hidden = true;
-    byId("hour-key").hidden = true;
+    showHourDetails(null);
     setStatus("hour-status", "Hourly forecast temporarily unavailable.");
   }
 }
