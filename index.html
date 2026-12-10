@@ -9,9 +9,9 @@
   <meta property="og:description" content="Local conditions, forecasts, alerts, and radar for Seneca, Missouri.">
   <title>Seneca Weather | Seneca R-7 School District</title>
   <link rel="icon" href="assets/seneca-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="stylesheet" href="weather-motion.css?v=2">
-  <script type="module" src="weather.js?v=4"></script>
+  <script type="module" src="weather.js?v=5"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to weather</a>
@@ -86,10 +86,16 @@
           <div class="hour-controls" id="hour-controls" hidden>
             <button type="button" id="hour-back" aria-label="Show earlier hours" aria-controls="hour-list"><span class="icon" aria-hidden="true">chevron_left</span></button>
             <button type="button" id="hour-next" aria-label="Show later hours" aria-controls="hour-list"><span class="icon" aria-hidden="true">chevron_right</span></button>
+            <time class="hour-visible-date" id="hour-visible-date"></time>
           </div>
         </div>
         <p class="panel-status" id="hour-status" role="status">Loading hourly forecast…</p>
-        <ul class="hour-list" id="hour-list" aria-label="Hourly forecast" hidden></ul>
+        <div class="hour-list" id="hour-list" hidden>
+          <div class="hour-track" id="hour-track">
+            <div class="hour-plot" aria-hidden="true"><canvas id="hour-chart"></canvas></div>
+            <ol class="hour-columns" id="hour-columns" role="list" aria-label="Hourly forecast"></ol>
+          </div>
+        </div>
       </section>
 
       <section class="panel" id="radar" aria-labelledby="radar-title">
