@@ -9,9 +9,9 @@
   <meta property="og:description" content="Local conditions, forecasts, alerts, and radar for Seneca, Missouri.">
   <title>Seneca Weather | Seneca R-7 School District</title>
   <link rel="icon" href="assets/seneca-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <link rel="stylesheet" href="weather-motion.css?v=2">
-  <script type="module" src="weather.js?v=5"></script>
+  <script type="module" src="weather.js?v=6"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to weather</a>
@@ -98,6 +98,23 @@
         </div>
       </section>
 
+      <section class="panel" id="weekly" aria-labelledby="weekly-title">
+        <div class="panel-heading">
+          <div class="panel-title">
+            <span class="icon heading-icon" aria-hidden="true">calendar_month</span>
+            <div><h2 id="weekly-title">7-Day Forecast</h2><p>Daily outlook for Seneca, MO</p></div>
+          </div>
+          <a class="week-source" href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">View at weather.gov <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="panel-status" id="week-status" role="status">Loading 7-day forecast…</p>
+        <div class="week-table" id="week-table" hidden>
+          <div class="week-labels" aria-hidden="true">
+            <span>Day</span><span>Condition</span><span>Precipitation</span><span>Temperature range <span class="week-range-order">(Low – High)</span></span><span>Details</span>
+          </div>
+          <div id="week-list"></div>
+        </div>
+      </section>
+
       <section class="panel" id="radar" aria-labelledby="radar-title">
         <div class="panel-heading">
           <div class="panel-title">
@@ -120,20 +137,6 @@
         </div>
       </section>
 
-      <section class="panel" id="weekly" aria-labelledby="weekly-title">
-        <div class="panel-heading">
-          <div class="panel-title">
-            <span class="icon heading-icon" aria-hidden="true">calendar_month</span>
-            <div><h2 id="weekly-title">7-day forecast</h2><p>Daily outlook for Seneca, MO</p></div>
-          </div>
-          <a class="text-link" href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">View at weather.gov</a>
-        </div>
-        <p class="panel-status" id="week-status" role="status">Loading 7-day forecast…</p>
-        <div class="week-table" id="week-table" hidden>
-          <div class="week-labels" aria-hidden="true"><span>Day</span><span>Conditions</span><span>Precip.</span><span>High / Low</span><span></span></div>
-          <div id="week-list"></div>
-        </div>
-      </section>
     </div>
 
     <noscript><p class="noscript">Enable JavaScript to view weather here, or check the <a href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">official NWS forecast</a>.</p></noscript>

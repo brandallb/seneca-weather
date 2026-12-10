@@ -18,6 +18,7 @@ const fullTime = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
 const dayLabel = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, weekday: "short" });
+const dayNumber = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, day: "numeric" });
 const hourDate = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, weekday: "long", month: "short", day: "numeric" });
 const calendarDay = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit",
@@ -160,8 +161,12 @@ async function updateAlerts() {
 
 function precipitation(value) {
   const chance = percent(value);
-  const element = node("span", "precip", chance === null ? "—" : chance + "%");
-  element.append(node("span", "sr-only", chance === null ? " precipitation chance unavailable" : " chance of precipitation"));
+  const element = node("span", "day-precip");
+  const display = node("span", "", chance === null ? "—" : chance + "%");
+  display.setAttribute("aria-hidden", "true");
+  if (chance !== null) element.classList.add("day-precip-reported");
+  element.append(display, node("span", "sr-only",
+    chance === null ? "Precipitation chance unavailable" : chance + "% chance of precipitation"));
   return element;
 }
 
@@ -286,7 +291,7 @@ function showHourDetails(startTime) {
 
 function forecastIcon(period) {
   const symbol = weatherSymbol(period.shortForecast, period.isDaytime);
-  return icon(symbol, "weather-icon hour-icon hour-icon--" + symbol);
+  return icon(symbol, "weather-icon weather-icon--" + symbol);
 }
 
 hourMore.addEventListener("click", () => setMoreDetails(hourDetailsExtra.hidden));
@@ -431,31 +436,51 @@ function dailyForecast(periods) {
     day[period.isDaytime ? "daylight" : "night"] = period;
     days.set(date, day);
   }
-  return [...days.values()].slice(0, 7);
+  return [...days.values()].slice(0, 7).map((day) => ({
+    ...day,
+    high: degrees(day.daylight?.temperature, day.daylight?.temperatureUnit),
+    low: degrees(day.night?.temperature, day.night?.temperatureUnit),
+  }));
 }
 
-function forecastDay(day, openDates) {
-  const { daylight, night, date, start } = day;
+function rangePosition(days) {
+  const values = days.flatMap(({ low, high }) => [low, high]).filter(Number.isFinite);
+  const lowest = values.length ? Math.min(...values) : 0;
+  const highest = values.length ? Math.max(...values) : 0;
+  const margin = Math.max((highest - lowest) * .07, 1);
+  return (value) => 100 * (value - lowest + margin) / (highest - lowest + 2 * margin);
+}
+
+function rangeEndpoint(value, label) {
+  const wrapper = node("span", "day-" + label.toLowerCase());
+  const display = node("span", "", value === null ? "—" : value + "°");
+  display.setAttribute("aria-hidden", "true");
+  wrapper.append(display, node("span", "sr-only", label + (value === null ? " unavailable" : " " + value + " degrees Fahrenheit")));
+  return wrapper;
+}
+
+function forecastDay(day, today, openDates, position) {
+  const { daylight, night, date, start, low, high } = day;
   const primary = daylight || night;
   const condition = primary.shortForecast || "Conditions unavailable";
-  const dayName = date === calendarDay.format(Date.now()) ? "Today" : dayLabel.format(start);
-  const high = degrees(daylight?.temperature, daylight?.temperatureUnit);
-  const low = degrees(night?.temperature, night?.temperatureUnit);
-  const chance = primary.probabilityOfPrecipitation?.value;
+  const dayName = node("time", "day-name", date === today ? "Today" : dayLabel.format(start) + " " + dayNumber.format(start));
+  const [month, dayOfMonth, year] = date.split("/");
+  dayName.dateTime = [year, month, dayOfMonth].join("-");
   const summary = node("summary", "day-summary");
   const conditionCell = node("span", "day-condition");
-  conditionCell.append(icon(weatherSymbol(condition, primary.isDaytime), "weather-icon"), node("span", "", condition));
+  conditionCell.append(forecastIcon(primary), node("span", "", condition));
   const temps = node("span", "day-temp");
-  const highText = high === null ? "—" : high + "°";
-  const lowText = low === null ? "—" : low + "°";
-  temps.append(
-    node("span", "sr-only", "High "),
-    node("span", "day-high", highText),
-    node("span", "sr-only", "Low "),
-    node("span", "day-low", lowText),
-  );
+  const range = node("span", "day-range");
+  range.setAttribute("aria-hidden", "true");
+  if (low !== null && high !== null && low <= high) {
+    const fill = node("span", low === high ? "day-range-fill day-range-point" : "day-range-fill");
+    fill.style.setProperty("--range-left", position(low) + "%");
+    fill.style.setProperty("--range-right", (100 - position(high)) + "%");
+    range.append(fill);
+  }
+  temps.append(rangeEndpoint(low, "Low"), range, rangeEndpoint(high, "High"));
   summary.append(
-    node("span", "day-name", dayName), conditionCell, precipitation(chance), temps,
+    dayName, conditionCell, precipitation(primary.probabilityOfPrecipitation?.value), temps,
     icon("expand_more", "day-toggle"),
   );
 
@@ -479,9 +504,17 @@ async function updateWeekly() {
   try {
     const days = dailyForecast(await getPeriods("weekly"));
     const list = byId("week-list");
+    const focusedRow = list.contains(document.activeElement) ? document.activeElement.closest(".day") : null;
     const openDates = new Set([...list.querySelectorAll("details[open]")].map((item) => item.dataset.date));
-    list.replaceChildren(...days.map((day) => forecastDay(day, openDates)));
+    const today = calendarDay.format(Date.now());
+    const position = rangePosition(days);
+    const rows = days.map((day) => forecastDay(day, today, openDates, position));
+    list.replaceChildren(...rows);
     byId("week-table").hidden = false;
+    if (focusedRow) {
+      const replacement = rows.find((row) => row.dataset.date === focusedRow.dataset.date) || rows[0];
+      replacement?.firstElementChild.focus({ preventScroll: true });
+    }
     setStatus("week-status", "");
   } catch {
     byId("week-table").hidden = true;
