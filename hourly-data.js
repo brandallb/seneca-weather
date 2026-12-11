@@ -6,25 +6,45 @@ const uvClock = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE, month: "short", day: "2-digit", year: "numeric", hour: "2-digit", hour12: true,
 });
 const uvCategories = ["Low", "Moderate", "High", "Very high", "Extreme"];
+let uvRequest;
+let uvRequestedAt = 0;
 
 function uvHourKey(time) {
   const parts = Object.fromEntries(uvClock.formatToParts(time).map(({ type, value }) => [type, value]));
   return (parts.month + "/" + parts.day + "/" + parts.year + " " + parts.hour + " " + parts.dayPeriod).toUpperCase();
 }
 
+function readUvValues() {
+  const now = Date.now();
+  if (!uvRequest || now - uvRequestedAt >= 10 * MINUTE) {
+    uvRequestedAt = now;
+    uvRequest = read(EPA_UV).then((response) => new Map(response.filter(({ ZIP, UV_VALUE, DATE_TIME }) => (
+      String(ZIP) === "64865" && Number.isInteger(UV_VALUE) && UV_VALUE >= 0 && typeof DATE_TIME === "string"
+    )).map(({ DATE_TIME, UV_VALUE }) => [DATE_TIME.trim().replace(/\s+/g, " ").toUpperCase(), UV_VALUE])));
+  }
+  return uvRequest;
+}
+
+function uvCategory(value) {
+  return uvCategories[[3, 6, 8, 11].findIndex((threshold) => value < threshold)] || uvCategories[4];
+}
+
+export async function readCurrentUv(now) {
+  const key = uvHourKey(now);
+  if ([now - HOUR, now + HOUR].some((time) => uvHourKey(time) === key)) return null;
+  const value = (await readUvValues()).get(key);
+  return value === undefined ? null : { value, category: uvCategory(value) };
+}
+
 export async function readHourlyUv(periods) {
-  const response = await read(EPA_UV);
-  const values = new Map(response.filter(({ ZIP, UV_VALUE, DATE_TIME }) => (
-    String(ZIP) === "64865" && Number.isInteger(UV_VALUE) && UV_VALUE >= 0 && typeof DATE_TIME === "string"
-  )).map(({ DATE_TIME, UV_VALUE }) => [DATE_TIME.trim().replace(/\s+/g, " ").toUpperCase(), UV_VALUE]));
+  const values = await readUvValues();
   const forecasts = periods.map(({ startTime }) => [startTime, uvHourKey(dateValue(startTime))]);
   const counts = new Map();
   for (const [, key] of forecasts) counts.set(key, (counts.get(key) || 0) + 1);
   return new Map(forecasts.flatMap(([startTime, key]) => {
     const value = values.get(key);
     if (counts.get(key) !== 1 || value === undefined) return [];
-    const category = uvCategories[[3, 6, 8, 11].findIndex((threshold) => value < threshold)] || uvCategories[4];
-    return [[startTime, value + " " + category]];
+    return [[startTime, value + " " + uvCategory(value)]];
   }));
 }
 

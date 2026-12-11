@@ -143,7 +143,8 @@ h1 { font-size: clamp(2.35rem, 5.6vw, 4.35rem); letter-spacing: -.063em; }
 .metrics dt .icon { font-size: 1rem; }
 .metrics dd { font-weight: 800; }
 
-.weather-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; margin-top: 1.15rem; }
+.weather-grid { display: grid; grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr); align-items: start; gap: 1.1rem; margin-top: 1.15rem; }
+.weather-grid > :is(#hourly, #weekly) { grid-column: 1 / -1; }
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
 .panel-heading { padding: 1rem 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .panel-title { display: flex; align-items: center; gap: .65rem; }
@@ -432,6 +433,10 @@ h1 { font-size: clamp(2.35rem, 5.6vw, 4.35rem); letter-spacing: -.063em; }
 
 @media (max-width: 53rem) {
   .current-main { background-position: center, center, 66% 65%; }
+}
+
+@media (max-width: 56rem) {
+  .weather-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 40rem) {

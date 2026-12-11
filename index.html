@@ -9,9 +9,10 @@
   <meta property="og:description" content="Local conditions, forecasts, alerts, and radar for Seneca, Missouri.">
   <title>Seneca Weather | Seneca R-7 School District</title>
   <link rel="icon" href="assets/seneca-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="conditions.css?v=1">
   <link rel="stylesheet" href="weather-motion.css?v=2">
-  <script type="module" src="weather.js?v=6"></script>
+  <script type="module" src="weather.js?v=7"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to weather</a>
@@ -135,6 +136,24 @@
           <div class="legend-scale"><span>Light</span><span class="legend-colors" aria-hidden="true"></span><span>Heavy</span></div>
           <span>NOAA / USGS</span>
         </div>
+      </section>
+
+      <section class="panel" id="weather-details" aria-labelledby="weather-details-title">
+        <div class="panel-heading">
+          <div class="panel-title">
+            <span class="icon heading-icon" aria-hidden="true">partly_cloudy_day</span>
+            <div><h2 id="weather-details-title">Current Weather Details</h2><p>Seneca, MO</p></div>
+          </div>
+          <a class="week-source" href="https://forecast.weather.gov/MapClick.php?lat=36.8379&amp;lon=-94.6085">View at weather.gov <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="panel-status" id="weather-details-status" role="status">Loading weather details…</p>
+        <div class="weather-detail-cards" id="weather-detail-cards" hidden></div>
+        <footer class="weather-details-sources" id="weather-details-sources" hidden>
+          <span id="weather-details-observed" hidden></span>
+          <span id="weather-details-uv-source" hidden>UV from <a href="https://www.epa.gov/sunsafety/uv-index-applications">EPA</a></span>
+          <span id="weather-details-aqi-source" hidden>Air quality from <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> and <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-atmospheric-composition-forecasts">Copernicus CAMS</a></span>
+          <span id="weather-details-astronomy-source" hidden>Sun and moon from the <a href="https://aa.usno.navy.mil/data/RS_OneDay">U.S. Naval Observatory</a></span>
+        </footer>
       </section>
 
     </div>

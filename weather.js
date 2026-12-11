@@ -1,6 +1,7 @@
 import { updateWeatherHero } from "./weather-hero.js?v=3";
 import { drawHourlyChart } from "./hourly-chart.js?v=1";
-import { readHourlyGrid, readHourlyUv, solarMarkers } from "./hourly-data.js?v=1";
+import { readHourlyGrid, readHourlyUv, solarMarkers } from "./hourly-data.js?v=2";
+import { createWeatherDetails } from "./conditions.js?v=1";
 import {
   NWS, POINT, ZONE, MINUTE, read, dateValue, degrees, percent, windInMph, windText, weatherSymbol, getObservation,
   apparentTemperature,
@@ -36,6 +37,8 @@ function icon(name, extraClass = "") {
   symbol.setAttribute("aria-hidden", "true");
   return symbol;
 }
+
+const weatherDetails = createWeatherDetails(node, icon);
 
 function safeNwsUrl(value, host) {
   const url = new URL(value);
@@ -79,8 +82,10 @@ async function getPeriods(kind) {
 }
 
 async function updateCurrent() {
+  let observation;
   try {
-    const { station, properties, observedAt, temperature } = await getObservation();
+    observation = await getObservation();
+    const { station, properties, observedAt, temperature } = observation;
     const apparent = apparentTemperature(properties, temperature);
     const humidity = percent(properties.relativeHumidity?.value);
     const description = properties.textDescription || "Current conditions";
@@ -106,6 +111,7 @@ async function updateCurrent() {
     setStatus("current-status", "Current observations are temporarily unavailable.");
     updateWeatherHero(null, POINT);
   }
+  weatherDetails.updateObservation(observation);
 }
 
 const alertPriority = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
@@ -603,3 +609,4 @@ function refreshWhileVisible(update, interval) {
 
 refreshWhileVisible(updateAlerts, 2 * MINUTE);
 refreshWhileVisible(() => Promise.all([updateCurrent(), updateHourly(), updateWeekly(), updateRadar()]), 10 * MINUTE);
+refreshWhileVisible(weatherDetails.refreshSupplements, 10 * MINUTE);
