@@ -70,12 +70,12 @@ function getGrid() {
   return gridRequest;
 }
 
-async function getPeriods(kind) {
+async function getPeriods(kind, cache = "default") {
   const grid = await getGrid();
-  const { properties } = await read(grid[kind]);
+  const { properties } = await read(grid[kind], "json", cache);
   const now = Date.now();
-  const periods = properties.periods.filter((period) => (
-    dateValue(period.endTime) > now && Number.isFinite(dateValue(period.startTime))
+  const periods = (Array.isArray(properties?.periods) ? properties.periods : []).filter((period) => (
+    dateValue(period?.endTime) > now && Number.isFinite(dateValue(period?.startTime))
   ));
   if (!periods.length) throw new Error("No current forecast periods");
   return periods;
@@ -194,6 +194,7 @@ const hourFeels = node("p", "hour-details-feels");
 const hourDetailsForecast = node("p", "hour-details-forecast");
 const hourDetailsSources = node("p", "hour-details-sources");
 const hourNws = node("a", "text-link", "NWS hourly forecast");
+const hourNwsUrl = "https://forecast.weather.gov/MapClick.php?lat=36.8379&lon=-94.6085&FcstType=graphical";
 const hourEpa = node("a", "text-link", "EPA UV forecast");
 const hourClose = node("button", "hour-close", "Close");
 let hourlyCards = new Map();
@@ -215,7 +216,7 @@ hourMore.setAttribute("aria-controls", hourDetailsExtra.id);
 hourMore.setAttribute("aria-expanded", "false");
 hourClose.type = "button";
 hourClose.setAttribute("aria-label", "Close hourly forecast details");
-hourNws.href = "https://forecast.weather.gov/MapClick.php?lat=36.8379&lon=-94.6085&FcstType=graphical";
+hourNws.href = hourNwsUrl;
 hourEpa.href = "https://www.epa.gov/sunsafety/uv-index-applications";
 hourDetailsSources.append(hourNws, hourEpa);
 hourDetailsExtra.append(hourFeels, hourDetailsForecast, hourDetailsSources);
@@ -287,7 +288,7 @@ function showHourDetails(startTime) {
   });
   hourDetailsMetrics.replaceChildren(...metrics);
   hourDetailsMetrics.hidden = metrics.length === 0;
-  const forecast = period.detailedForecast?.trim();
+  const forecast = typeof period.detailedForecast === "string" ? period.detailedForecast.trim() : "";
   hourDetailsForecast.textContent = forecast && forecast !== period.shortForecast ? forecast : "";
   hourDetailsForecast.hidden = !hourDetailsForecast.textContent;
   hourFeels.textContent = feelsLike ? "Feels like " + feelsLike : "";
@@ -338,7 +339,17 @@ hourBack.addEventListener("click", () => moveHours(hourBack, -1));
 hourNext.addEventListener("click", () => moveHours(hourNext, 1));
 hours.addEventListener("scroll", updateHourControls, { passive: true });
 new ResizeObserver(updateHourControls).observe(hours);
-new ResizeObserver(() => drawHourlyChart(hourChart, chartColumns)).observe(hourTrack);
+const hourPlot = hourChart.parentElement;
+function refreshHourChart() {
+  try {
+    hourPlot.hidden = false;
+    drawHourlyChart(hourChart, chartColumns);
+  } catch {
+    // The chart is decorative; the forecast cards must remain readable.
+    hourPlot.hidden = true;
+  }
+}
+new ResizeObserver(refreshHourChart).observe(hourTrack);
 
 function hourCard(period, current, today) {
   const start = dateValue(period.startTime);
@@ -382,10 +393,28 @@ function markerCard({ time, label }) {
   return { element, time, marker: true };
 }
 
+async function getHourlyPeriods() {
+  try {
+    return await getPeriods("hourly");
+  } catch {
+    // Retry once without the browser cache after a transient feed failure.
+    await new Promise((resolve) => window.setTimeout(resolve, 1500));
+    return getPeriods("hourly", "reload");
+  }
+}
+
+function showHourlyFallback() {
+  const status = byId("hour-status");
+  const link = node("a", "text-link", "View the official NWS hourly forecast");
+  link.href = hourNwsUrl;
+  status.replaceChildren("Hourly forecast temporarily unavailable here. ", link);
+  status.hidden = false;
+}
+
 async function updateHourly() {
   const request = ++hourlyRequest;
   try {
-    const periods = (await getPeriods("hourly")).slice(0, 24);
+    const periods = (await getHourlyPeriods()).slice(0, 24);
     const now = Date.now();
     const today = calendarDay.format(now);
     const offset = hours.scrollLeft;
@@ -402,17 +431,33 @@ async function updateHourly() {
       return card;
     });
     const anchorOffset = anchor ? offset - anchor.element.offsetLeft : 0;
-    chartColumns = [...cards, ...solarMarkers(periods, now).map(markerCard)].sort((a, b) => a.time - b.time);
+    let markers = [];
+    try {
+      markers = solarMarkers(periods, now).map(markerCard);
+    } catch {
+      // Sunrise and sunset markers are supplementary.
+    }
+    chartColumns = [...cards, ...markers].sort((a, b) => a.time - b.time);
     hourColumns.replaceChildren(...chartColumns.map(({ element }) => element));
     hours.hidden = false;
-    const nextAnchor = anchor && cards.find(({ time }) => time === anchor.time);
-    hours.scrollTo({ left: nextAnchor ? nextAnchor.element.offsetLeft + anchorOffset : offset, behavior: "instant" });
     byId("hour-controls").hidden = false;
-    showHourDetails(followCurrentHour ? current : openHour);
-    if (focusedHour) (hourlyCards.get(focusedHour)?.button || cards[0].element.firstElementChild).focus();
     setStatus("hour-status", "");
+
+    const nextAnchor = anchor && cards.find(({ time }) => time === anchor.time);
+    const left = nextAnchor ? nextAnchor.element.offsetLeft + anchorOffset : offset;
+    try {
+      hours.scrollTo({ left, behavior: "instant" });
+    } catch {
+      hours.scrollLeft = left;
+    }
+    try {
+      showHourDetails(followCurrentHour ? current : openHour);
+    } catch {
+      showHourDetails(null);
+    }
+    if (focusedHour) (hourlyCards.get(focusedHour)?.button || cards[0].element.firstElementChild).focus();
     updateHourControls();
-    drawHourlyChart(hourChart, chartColumns);
+    refreshHourChart();
     function applySupplement(promise, apply) {
       void promise.then((values) => {
         if (request !== hourlyRequest) return;
@@ -429,7 +474,7 @@ async function updateHourly() {
     hours.hidden = true;
     byId("hour-controls").hidden = true;
     hourDetails.hidden = true;
-    setStatus("hour-status", "Hourly forecast temporarily unavailable.");
+    showHourlyFallback();
   }
 }
 
